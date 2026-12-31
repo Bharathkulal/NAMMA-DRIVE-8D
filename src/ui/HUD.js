@@ -1,5 +1,5 @@
 import { CAR_COLORS } from '../utils/settings.js';
-import { Minimap } from './Minimap.js';
+import { Minimap } from './minimap.js';
 
 export class UIController {
   constructor() {
@@ -27,6 +27,14 @@ export class UIController {
       hudCam: document.getElementById('hud-cam'),
       hudFps: document.getElementById('hud-fps'),
       hudCoords: document.getElementById('hud-coords'),
+      hudRoad: document.getElementById('hud-road'),
+      hudDamage: document.getElementById('hud-damage'),
+      hudDest: document.getElementById('hud-dest'),
+      hudIndLeft: document.getElementById('btn-ind-left'),
+      hudIndRight: document.getElementById('btn-ind-right'),
+      hudLights: document.getElementById('btn-lights'),
+      rainOverlay: document.getElementById('windshield-rain'),
+      lightningOverlay: document.getElementById('lightning-flash'),
       minimapBox: document.getElementById('minimap-box'),
 
       colorSwatches: document.getElementById('color-swatches'),
@@ -120,35 +128,64 @@ export class UIController {
     }
   }
 
+  setRoute(route) {
+    this.minimap.setRoute(route);
+  }
+
   onMapReady(mapData, settings) {
     this.minimap.setMap(mapData);
     this.syncSettingsControls(settings);
 
-    // Populate village fast-travel chips from real OSM place features!
+    // Populate village fast-travel + GPS route chips from real OSM place features!
     this.el.villageChips.innerHTML = '';
     const refPlaces = mapData.places || [];
     for (const pl of refPlaces) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `village-chip ${/gudde|bidkal|molahalli/i.test(pl.name) ? 'is-ref' : ''}`;
-      btn.textContent = pl.nameKn ? `${pl.name} · ${pl.nameKn}` : pl.name;
-      btn.addEventListener('click', () => {
+      const wrap = document.createElement('div');
+      wrap.className = 'village-chip-pair';
+
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.className = `village-chip ${/gudde|bidkal|molahalli|kundapura/i.test(pl.name) ? 'is-ref' : ''}`;
+      goBtn.textContent = pl.nameKn ? `${pl.name} · ${pl.nameKn}` : pl.name;
+      goBtn.title = `Fast travel to ${pl.name}`;
+      goBtn.addEventListener('click', () => {
         if (this._onFastTravel) this._onFastTravel(pl);
       });
-      this.el.villageChips.appendChild(btn);
+
+      const navBtn = document.createElement('button');
+      navBtn.type = 'button';
+      navBtn.className = 'village-chip-nav';
+      navBtn.textContent = 'NAV';
+      navBtn.title = `Set GPS road route to ${pl.name}`;
+      navBtn.addEventListener('click', () => {
+        if (this._onSetRoute) this._onSetRoute(pl);
+      });
+
+      wrap.appendChild(goBtn);
+      wrap.appendChild(navBtn);
+      this.el.villageChips.appendChild(wrap);
     }
   }
 
   bindGame(game) {
     this._onFastTravel = (pl) => game.fastTravelToPlace(pl);
+    this._onSetRoute = (pl) => {
+      game.setNavigationDestination(pl);
+      game.setState('playing');
+    };
     this.el.btnRetry.addEventListener('click', () => location.reload());
 
     // Main menu navigation
     document.getElementById('btn-start').addEventListener('click', () => game.setState('playing'));
+    const kBtn = document.getElementById('btn-start-kundapura');
+    if (kBtn) kBtn.addEventListener('click', () => game.startAtKundapuraCorridor());
     document.getElementById('btn-explore-map').addEventListener('click', () => game.setState('map'));
     document.getElementById('btn-garage').addEventListener('click', () => game.setState('garage'));
     document.getElementById('btn-env').addEventListener('click', () => game.setState('env'));
     document.getElementById('btn-settings').addEventListener('click', () => game.setState('settings'));
+
+    const clearRouteBtn = document.getElementById('btn-clear-route');
+    if (clearRouteBtn) clearRouteBtn.addEventListener('click', () => game.clearNavigation());
 
     // Back / resume buttons
     document.querySelectorAll('[data-close-panel]').forEach((b) =>
@@ -162,6 +199,8 @@ export class UIController {
     document.getElementById('btn-reset').addEventListener('click', () => game.resetCar());
     document.getElementById('btn-cam').addEventListener('click', () => game.cycleCamera());
     document.getElementById('btn-lights').addEventListener('click', () => game.toggleHeadlights());
+    if (this.el.hudIndLeft) this.el.hudIndLeft.addEventListener('click', () => game.toggleIndicator('left'));
+    if (this.el.hudIndRight) this.el.hudIndRight.addEventListener('click', () => game.toggleIndicator('right'));
     document.getElementById('btn-horn').addEventListener('click', () => game.audio.playHorn());
     document.getElementById('btn-hud-env').addEventListener('click', () => game.setState('env'));
     document.getElementById('btn-hud-map').addEventListener('click', () => game.setState('map'));
@@ -242,6 +281,15 @@ export class UIController {
         case 'KeyH':
           game.toggleHeadlights();
           break;
+        case 'KeyZ':
+          game.toggleIndicator('left');
+          break;
+        case 'KeyX':
+          game.toggleIndicator('right');
+          break;
+        case 'KeyB':
+          game.toggleIndicator('hazard');
+          break;
         case 'KeyM':
           game.setState(game.appState === 'map' ? 'playing' : 'map');
           break;
@@ -315,13 +363,59 @@ export class UIController {
     hold('m-hb', 'handbrake');
   }
 
-  updateHUD({ speedKmh, gear, surface, timeStr, period, weather, camLabel, fps, lat, lon, playerX, playerZ, heading, fullMapOpen }) {
+  updateHUD({
+    speedKmh,
+    gear,
+    damage = 0,
+    surface,
+    roadName,
+    timeStr,
+    period,
+    weather,
+    camLabel,
+    fps,
+    lat,
+    lon,
+    playerX,
+    playerZ,
+    heading,
+    headlightsOn = false,
+    indicatorState = 'off',
+    destName = null,
+    destDistM = null,
+    windshieldRain = 0,
+    lightningFlash = 0,
+    fullMapOpen,
+  }) {
     this.el.hudSpeed.textContent = String(speedKmh);
     this.el.hudGear.textContent = gear;
     this.el.hudTime.textContent = timeStr;
     this.el.hudPeriod.textContent = period;
     this.el.hudWeather.textContent = weather.toUpperCase();
     this.el.hudSurface.textContent = surface.toUpperCase();
+    if (this.el.hudRoad) this.el.hudRoad.textContent = roadName || 'Off Road';
+    if (this.el.hudDamage) {
+      this.el.hudDamage.textContent = `DMG ${damage}%`;
+      this.el.hudDamage.style.color = damage > 60 ? '#ef4444' : damage > 25 ? '#f59e0b' : '#22c55e';
+    }
+    if (this.el.hudDest) {
+      if (destName && Number.isFinite(destDistM)) {
+        const dStr = destDistM >= 1000 ? `${(destDistM / 1000).toFixed(2)} km` : `${Math.round(destDistM)} m`;
+        this.el.hudDest.textContent = `GPS → ${destName} (${dStr})`;
+        this.el.hudDest.classList.remove('hidden');
+      } else {
+        this.el.hudDest.classList.add('hidden');
+      }
+    }
+    if (this.el.hudLights) this.el.hudLights.classList.toggle('is-on', headlightsOn);
+    if (this.el.hudIndLeft) this.el.hudIndLeft.classList.toggle('is-on', indicatorState === 'left' || indicatorState === 'hazard');
+    if (this.el.hudIndRight) this.el.hudIndRight.classList.toggle('is-on', indicatorState === 'right' || indicatorState === 'hazard');
+    if (this.el.rainOverlay) {
+      this.el.rainOverlay.style.opacity = windshieldRain > 0.05 ? String(Math.min(0.65, windshieldRain * 0.7)) : '0';
+    }
+    if (this.el.lightningOverlay) {
+      this.el.lightningOverlay.style.opacity = lightningFlash > 0.05 ? String(lightningFlash * 0.32) : '0';
+    }
     this.el.hudCam.textContent = camLabel;
     this.el.hudFps.textContent = `${fps} FPS`;
     this.el.hudCoords.textContent = `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E`;

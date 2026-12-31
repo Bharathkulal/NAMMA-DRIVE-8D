@@ -104,7 +104,8 @@ function createMangaloreTileTexture(size = 256) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#9c3d24';
+  // Aged weathered coastal Karnataka dark terracotta clay tiles (matches Image 2!)
+  ctx.fillStyle = '#5a3122';
   ctx.fillRect(0, 0, size, size);
 
   const cols = 8;
@@ -113,13 +114,16 @@ function createMangaloreTileTexture(size = 256) {
   const rh = size / rows;
   for (let r = 0; r < rows; r++) {
     for (let col = 0; col < cols; col++) {
-      const shade = 142 + Math.floor(Math.random() * 34);
-      ctx.fillStyle = `rgb(${shade}, ${56 + Math.floor(Math.random() * 20)}, ${34 + Math.floor(Math.random() * 14)})`;
+      const mottle = Math.random();
+      const baseR = mottle < 0.22 ? 68 : 98 + Math.floor(Math.random() * 34);
+      const baseG = mottle < 0.22 ? 48 : 48 + Math.floor(Math.random() * 18);
+      const baseB = mottle < 0.22 ? 36 : 30 + Math.floor(Math.random() * 14);
+      ctx.fillStyle = `rgb(${baseR}, ${baseG}, ${baseB})`;
       ctx.fillRect(col * cw + 1, r * rh + 1, cw - 2, rh - 2);
-      ctx.fillStyle = 'rgba(42,12,6,0.35)';
-      ctx.fillRect(col * cw, (r + 1) * rh - 3, cw, 3);
-      ctx.fillStyle = 'rgba(255,180,120,0.16)';
-      ctx.fillRect(col * cw + 2, r * rh + 2, cw * 0.4, rh - 5);
+      ctx.fillStyle = 'rgba(24,10,6,0.48)';
+      ctx.fillRect(col * cw, (r + 1) * rh - 4, cw, 4);
+      ctx.fillStyle = 'rgba(182,126,88,0.14)';
+      ctx.fillRect(col * cw + 2, r * rh + 2, cw * 0.35, rh - 6);
     }
   }
   const tex = new THREE.CanvasTexture(c);
@@ -189,7 +193,9 @@ export function buildBuildingMaterials() {
     coping: new THREE.MeshStandardMaterial({ color: 0x8f4d3a, roughness: 0.9 }),
     templeStone: new THREE.MeshStandardMaterial({ color: 0xead7b5, roughness: 0.86 }),
     templeGold: new THREE.MeshStandardMaterial({ color: 0xd9a129, roughness: 0.3, metalness: 0.82 }),
-    templeRed: new THREE.MeshStandardMaterial({ color: 0xa23322, roughness: 0.84 }),
+    templeRed: new THREE.MeshStandardMaterial({ color: 0x7c251d, roughness: 0.88 }),
+    bambooWood: new THREE.MeshStandardMaterial({ color: 0x7b5c3e, roughness: 0.94 }),
+    darkTimber: new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.92 }),
     lighthouse: new THREE.MeshStandardMaterial({ map: lhTex, roughness: 0.78 }),
     steelLattice: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.72, wireframe: true }),
     metalRoof: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.65, side: THREE.DoubleSide }),

@@ -121,16 +121,23 @@ export class DebugOverlay {
       this.headingArrow.position.set(info.x, 2.2, info.z);
       this.headingArrow.setDirection(new THREE.Vector3(Math.sin(info.heading), 0, Math.cos(info.heading)));
     }
+    const memMB =
+      performance?.memory?.usedJSHeapSize
+        ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB`
+        : 'n/a';
     this.panel.innerHTML = [
-      `<b>DEBUG (F3) | Top-Down (V)</b>`,
+      `<b>NAMMA 8D DEV (F3) | Top-Down (V)</b>`,
+      `FPS: ${info.fps ?? '--'} | Calls: ${info.calls ?? '--'} | Tris: ${info.tris ?? '--'}`,
+      `Veg: ${info.vegInstances ?? 0} (${info.palms ?? 0} palms, ${info.bushes ?? 0} shrubs) | Q: ${info.quality || '--'}`,
+      `Shadows: ${info.shadowsOn ? 'ON' : 'OFF'} | Chunks: ${info.activeChunks ?? '--'}/${info.totalChunks ?? '--'}`,
+      `Mem: ${memMB} | Geos: ${info.geos ?? '--'} | Tex: ${info.tex ?? '--'}`,
       `GPS: ${info.lat.toFixed(5)}°N, ${info.lon.toFixed(5)}°E`,
       `World: x=${info.x.toFixed(1)}m, z=${info.z.toFixed(1)}m`,
-      `Surface: ${info.surface} | Road: ${info.roadType || 'none'}`,
-      `Nearest Road Dist: ${info.nearestDist.toFixed(2)}m`,
-      `Cam: (${info.camX.toFixed(1)}, ${info.camY.toFixed(1)}, ${info.camZ.toFixed(1)})`,
-      `Roads: ${info.roads} | Junctions: ${info.junctions}`,
+      `Road: ${info.roadName || '(unnamed)'} [${info.roadType || 'none'}]`,
+      `Surface: ${info.surface} | Dist: ${info.nearestDist.toFixed(2)}m`,
+      `Roads: ${info.roads} (${info.bridges || 0} bridges) | Juncs: ${info.junctions}`,
       `Bldgs: ${info.mappedBldgs} mapped + ${info.procBldgs} proc`,
-      `Shops: ${info.mappedShops} mapped + ${info.demoShops} demo`,
+      `Shops: ${info.mappedShops} mapped + ${info.demoShops} approx`,
     ].join('<br/>');
   }
 

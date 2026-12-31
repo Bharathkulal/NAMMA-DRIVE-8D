@@ -245,4 +245,105 @@ export class ShopGenerator {
       this.group.add(shopMesh);
       this.chunkItems.push({ x: px, z: pz, obj: shopMesh });
       this.colliders.push({ x: px, z: pz, radius: 3.1 });
-      this.poiList.push({ id: s.id, name: title, category: s.category, x: px, z: pz,
+      this.poiList.push({ id: s.id, name: title, category: s.category, x: px, z: pz, isGenerated: s.isGeneratedName });
+      this.mappedShopCount++;
+    });
+  }
+
+  buildMappedAmenities(amenities, roadGraph) {
+    for (const a of amenities) {
+      if (a.category === 'speed_breaker' || a.category === 'bench') continue;
+      const title = a.name || a.category.replace(/_/g, ' ').toUpperCase();
+      let obj = null;
+
+      if (a.category === 'bus_stop' || a.category === 'bus_station') {
+        obj = this.buildBusStop(title);
+      } else if (a.category === 'fuel') {
+        obj = this.buildFuelStation(title, a.name || '');
+      } else if (a.category === 'restaurant' || a.category === 'fast_food') {
+        obj = this.buildShopMesh(title, 'HOTEL / FOOD', '#9a3412', '#f97316', 0xffedd5);
+      } else if (a.category === 'hospital' || a.category === 'clinic' || a.category === 'doctors') {
+        obj = this.buildMarkerSign(title, 'HEALTHCARE', '#991b1b', '#f8fafc');
+      } else if (a.category === 'school' || a.category === 'college') {
+        obj = this.buildMarkerSign(title, a.category.toUpperCase(), '#1e40af', '#facc15');
+      } else if (a.category === 'place_of_worship') {
+        obj = this.buildMarkerSign(title, 'TEMPLE / WORSHIP', '#7c2d12', '#fbbf24');
+      } else {
+        obj = this.buildMarkerSign(title, a.category.replace(/_/g, ' ').toUpperCase(), '#0f3d5e', '#38bdf8');
+      }
+
+      const q = roadGraph.querySurface(a.x, a.z);
+      let px = a.x;
+      let pz = a.z;
+      const clearance = a.category === 'fuel' ? 8.5 : 4.4;
+      if (q.seg && q.dist < q.seg.halfWidth + (a.category === 'fuel' ? 5.5 : 2.8)) {
+        const dx = px - q.cx;
+        const dz = pz - q.cz;
+        const dl = Math.hypot(dx, dz) || 1;
+        px = q.cx + (dx / dl) * (q.seg.halfWidth + clearance);
+        pz = q.cz + (dz / dl) * (q.seg.halfWidth + clearance);
+      }
+      obj.position.set(px, 0, pz);
+      if (q.seg) obj.rotation.y = q.seg.heading + Math.PI * 0.5;
+      this.group.add(obj);
+      this.chunkItems.push({ x: px, z: pz, obj });
+      this.poiList.push({ id: a.id, name: title, category: a.category, x: px, z: pz, isGenerated: !a.name });
+    }
+  }
+
+  /**
+   * Places clearly marked DEMO Kannada roadside stalls near EVERY village hub
+   * (Origin/Gudde Angadi, Bidkal Katte, Basruru, Kundapura, Koteshwara, etc.).
+   */
+  buildDecorativeVillageStalls(roadGraph) {
+    const hubs = [{ name: 'Origin', x: 0, z: 0 }, ...this.places];
+    const usedPerHub = new Map();
+
+    for (let i = 0; i < roadGraph.segments.length; i += 7) {
+      const s = roadGraph.segments[i];
+      if (s.tier < 1) continue;
+      const mx = (s.ax + s.bx) * 0.5;
+      const mz = (s.az + s.bz) * 0.5;
+
+      let hub = null;
+      let bestD = 380;
+      for (const h of hubs) {
+        const d = Math.hypot(mx - h.x, mz - h.z);
+        if (d < bestD) {
+          bestD = d;
+          hub = h;
+        }
+      }
+      if (!hub) continue;
+      const count = usedPerHub.get(hub.name) || 0;
+      if (count >= 2) continue;
+
+      const len = Math.hypot(s.bx - s.ax, s.bz - s.az);
+      if (len < 6) continue;
+      const nx = -(s.bz - s.az) / len;
+      const nz = (s.bx - s.ax) / len;
+      const px = mx + nx * (s.halfWidth + 6.4);
+      const pz = mz + nz * (s.halfWidth + 6.4);
+      if (roadGraph.isNearRoad(px, pz, 3.8)) continue;
+
+      const d = FICTIONAL_KANNADA_SHOPS[(this.demoShopCount) % FICTIONAL_KANNADA_SHOPS.length];
+      const shop = this.buildShopMesh(d.name, d.sub, d.bg, d.accent);
+      shop.position.set(px, 0, pz);
+      shop.rotation.y = s.heading - Math.PI * 0.5;
+      shop.userData = { isMapped: false, isProcedural: true, verificationStatus: 'procedural_approximation' };
+      this.group.add(shop);
+      this.chunkItems.push({ x: px, z: pz, obj: shop });
+      this.colliders.push({ x: px, z: pz, radius: 3.1 });
+      usedPerHub.set(hub.name, count + 1);
+      this.demoShopCount++;
+    }
+  }
+
+  dispose() {
+    this.scene.remove(this.group);
+    this.shutterMat.dispose();
+    this.woodMat.dispose();
+    this.concreteMat.dispose();
+    this.poleMat.dispose();
+  }
+}

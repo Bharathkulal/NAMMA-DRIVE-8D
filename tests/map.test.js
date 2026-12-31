@@ -6,6 +6,8 @@ import { classifyRoad, parseProcessedLayers } from '../src/map/MapParser.js';
 import { RoadGraph } from '../src/map/RoadGraph.js';
 import { buildRibbonGeometry } from '../src/map/RoadGenerator.js';
 import { CarPhysics } from '../src/vehicle/CarPhysics.js';
+import { parseLandmarks } from '../src/map/LandmarkParser.js';
+import { ChunkManager } from '../src/world/ChunkManager.js';
 import { DEFAULT_SETTINGS, CAR_COLORS } from '../src/utils/settings.js';
 
 const ORIGINAL_DIR = path.resolve(process.cwd(), 'public/maps/original');
@@ -152,5 +154,100 @@ describe('CarPhysics & Settings', () => {
     expect(DEFAULT_SETTINGS.carColor).toBe('orange');
     expect(DEFAULT_SETTINGS.timeHour).toBeGreaterThanOrEqual(0);
     expect(DEFAULT_SETTINGS.timeHour).toBeLessThan(24);
+  });
+
+  it('separates measured vs inferred road properties and classifies 6 road categories & bridges', () => {
+    const nh = classifyRoad('trunk', { lanes: '4', bridge: 'yes', surface: 'asphalt' });
+    expect(nh.category).toBe('national_highway');
+    expect(nh.isBridge).toBe(true);
+    expect(nh.lanes).toBe(4);
+    expect(nh.lanesSource).toBe('osm_tag');
+    expect(nh.widthSource).toBe('inferred_from_lanes');
+    expect(nh.surfaceSource).toBe('osm_tag');
+
+    const sh = classifyRoad('primary', { width: '10.5' });
+    expect(sh.category).toBe('state_highway');
+    expect(sh.width).toBe(10.5);
+    expect(sh.widthSource).toBe('osm_tag');
+
+    const town = classifyRoad('tertiary');
+    expect(town.category).toBe('town_road');
+    expect(town.widthSource).toBe('inferred_default');
+
+    expect(classifyRoad('residential').category).toBe('residential_street');
+    expect(classifyRoad('unclassified').category).toBe('village_road');
+    expect(classifyRoad('track').category).toBe('unpaved_road');
+  });
+
+  it('parses manually authored landmarks.json in the shared world coordinate system', () => {
+    const conv = new CoordinateConverter(13.5801954, 74.8065722);
+    const lms = parseLandmarks(conv);
+    expect(lms.length).toBeGreaterThanOrEqual(2);
+    for (const lm of lms) {
+      expect(Number.isFinite(lm.x)).toBe(true);
+      expect(Number.isFinite(lm.z)).toBe(true);
+      expect(lm.verificationStatus).toBeTruthy();
+    }
+  });
+
+  it('computes real A* road-graph routes between Gudde Angadi and Bidkal Katte', () => {
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(PROCESSED_DIR, f), 'utf8'));
+    const parsed = parseProcessedLayers({
+      roadsFC: read('roads.geojson'),
+      buildingsFC: read('buildings.geojson'),
+      shopsFC: read('shops.geojson'),
+      amenitiesFC: read('amenities.geojson'),
+      terrainFC: read('terrain.geojson'),
+      metadata: read('map-metadata.json'),
+    });
+    const graph = new RoadGraph(parsed.roads);
+    const gudde = parsed.places.find((p) => /gudde/i.test(p.name));
+    const bidkal = parsed.places.find((p) => /bidkal/i.test(p.name));
+    expect(gudde).toBeTruthy();
+    expect(bidkal).toBeTruthy();
+
+    const route = graph.findRoute(gudde.x, gudde.z, bidkal.x, bidkal.z);
+    expect(route.reachable).toBe(true);
+    expect(route.points.length).toBeGreaterThan(2);
+    expect(route.distanceM).toBeGreaterThan(1500);
+  });
+
+  it('enforces polygon building collision and tracks vehicle damage', () => {
+    const p = new CarPhysics({ x: 0, z: 0, heading: 0 });
+    p.speed = 12;
+    const rectBuilding = {
+      x: 0,
+      z: 3,
+      radius: 6,
+      points: [
+        { x: -4, z: 1.2 },
+        { x: 4, z: 1.2 },
+        { x: 4, z: 4.8 },
+        { x: -4, z: 4.8 },
+      ],
+    };
+    const input = { forward: true, backward: false, left: false, right: false, handbrake: false };
+    for (let i = 0; i < 15; i++) {
+      p.step(1 / 60, input, null, [rectBuilding], null, 1.0);
+    }
+    expect(p.z).toBeLessThan(1.2); // Must be blocked outside front wall!
+    expect(p.damage).toBeGreaterThan(0);
+  });
+
+  it('streams chunks dynamically based on player location', () => {
+    const cm = new ChunkManager(250, 1);
+    const nearObj = { visible: true };
+    const farObj = { visible: true };
+    cm.register(10, 10, nearObj);
+    cm.register(1500, 1500, farObj);
+    cm.update(0, 0);
+    expect(nearObj.visible).toBe(true);
+    expect(farObj.visible).toBe(false);
+    expect(cm.getStats().activeChunks).toBe(1);
+    expect(cm.getStats().totalChunks).toBe(2);
+
+    cm.update(1500, 1500);
+    expect(nearObj.visible).toBe(false);
+    expect(farObj.visible).toBe(true);
   });
 });

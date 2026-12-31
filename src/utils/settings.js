@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'namma_drive_4d_settings_v1';
+const STORAGE_KEY = 'namma_drive_8d_settings_v2';
 
 export const CAR_COLORS = [
   { id: 'orange', name: 'Metallic Orange', hex: '#e85d1a' },
@@ -19,8 +19,8 @@ export const DEFAULT_SETTINGS = {
   showMinimap: true,
   minimapNorthUp: true,
   performanceMode: false,
-  timeHour: 9.5, // 0..24
-  timeSpeed: 0.5, // in-game hours per real minute (30 min / 1 real min = 0.5 hr/min)
+  timeHour: 16.3, // Warm golden-hour coastal afternoon sunlight casting crisp palm shadows!
+  timeSpeed: 0.08, // Gentle real-time drift so golden-hour sun stays lush while driving
   timePaused: false,
   weather: 'clear', // clear | cloudy | rain | fog | wind
   weatherIntensity: 0.65,

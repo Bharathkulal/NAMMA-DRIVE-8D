@@ -212,45 +212,48 @@ export class RoadGenerator {
       this.renderedRoadCount++;
       const baseLift = 0.08 + Math.max(0, s.tier) * 0.012;
 
+      const renderWidth = s.category === 'state_highway' ? Math.min(s.width, 6.2) : s.width;
+      const shoulderTotal = renderWidth + (s.shoulder + 1.8) * 2;
       if (s.drivable) {
-        if (s.shoulderType === 'concrete' || s.isBridge) {
-          concreteShoulderGeos.push(buildRibbonGeometry(pts, s.width + s.shoulder * 2, baseLift - 0.036));
+        if (s.isBridge) {
+          concreteShoulderGeos.push(buildRibbonGeometry(pts, renderWidth + s.shoulder * 2, baseLift - 0.036));
         } else {
-          mudShoulderGeos.push(buildRibbonGeometry(pts, s.width + s.shoulder * 2, baseLift - 0.04));
+          // Broad sandy coastal shoulders blending seamlessly into ground (like Image 2!)
+          mudShoulderGeos.push(buildRibbonGeometry(pts, shoulderTotal, baseLift - 0.04));
         }
       }
 
-      if (s.hasDrain && s.drivable) {
-        const drainOff = s.width * 0.5 + s.shoulder + 0.3;
-        drainGeos.push(buildRibbonGeometry(pts, 0.38, baseLift - 0.032, drainOff));
-        drainGeos.push(buildRibbonGeometry(pts, 0.38, baseLift - 0.032, -drainOff));
+      if (s.hasDrain && s.drivable && s.category === 'town_road') {
+        const drainOff = renderWidth * 0.5 + s.shoulder + 0.45;
+        drainGeos.push(buildRibbonGeometry(pts, 0.34, baseLift - 0.036, drainOff));
+        drainGeos.push(buildRibbonGeometry(pts, 0.34, baseLift - 0.036, -drainOff));
       }
 
       if (s.surface === 'asphalt') {
         if (s.tier >= 3 || s.category === 'national_highway' || s.category === 'state_highway') {
-          highwayGeos.push(buildRibbonGeometry(pts, s.width, baseLift));
+          highwayGeos.push(buildRibbonGeometry(pts, renderWidth, baseLift));
         } else {
-          townAsphaltGeos.push(buildRibbonGeometry(pts, s.width, baseLift));
+          townAsphaltGeos.push(buildRibbonGeometry(pts, renderWidth, baseLift));
         }
       } else {
-        dirtGeos.push(buildRibbonGeometry(pts, s.width, baseLift));
+        dirtGeos.push(buildRibbonGeometry(pts, renderWidth, baseLift));
       }
 
       // Bridge concrete parapets on real OSM bridge=yes segments
       if (s.isBridge) {
         this.bridgeCount++;
-        const railOff = s.width * 0.5 + s.shoulder * 0.65;
+        const railOff = renderWidth * 0.5 + s.shoulder * 0.65;
         const leftRail = buildBridgeParapet(pts, railOff, baseLift - 0.04, 1.05, 0.36);
         const rightRail = buildBridgeParapet(pts, -railOff, baseLift - 0.04, 1.05, 0.36);
         if (leftRail) bridgeRailGeos.push(leftRail);
         if (rightRail) bridgeRailGeos.push(rightRail);
       }
 
-      // Solid white edge lines for highways & town roads
+      // Worn thin white edge lines (matching Image 2!)
       if (s.tier >= 2 && s.surface === 'asphalt') {
-        const edgeOff = s.width * 0.5 - 0.26;
-        edgeGeos.push(buildRibbonGeometry(pts, 0.15, baseLift + 0.025, edgeOff));
-        edgeGeos.push(buildRibbonGeometry(pts, 0.15, baseLift + 0.025, -edgeOff));
+        const edgeOff = renderWidth * 0.5 - 0.32;
+        edgeGeos.push(buildRibbonGeometry(pts, 0.11, baseLift + 0.025, edgeOff));
+        edgeGeos.push(buildRibbonGeometry(pts, 0.11, baseLift + 0.025, -edgeOff));
       }
 
       // Lane dividers based on measured lane count & road category
@@ -283,7 +286,8 @@ export class RoadGenerator {
             }
           }
         }
-      } else if (s.surface === 'asphalt' && s.tier >= 1) {
+      } else if (s.surface === 'asphalt' && s.tier >= 4) {
+        // Dashed center markings reserved for wide multi-lane highways (coastal village roads stay clean like Image 2!)
         for (let i = 1; i < pts.length; i++) {
           const a = pts[i - 1];
           const b = pts[i];
@@ -440,6 +444,34 @@ export class RoadGenerator {
       ePoles.instanceMatrix.needsUpdate = true;
       eCross.instanceMatrix.needsUpdate = true;
       this.group.add(ePoles, eCross);
+
+      // Subtle drooping overhead electrical wires connecting adjacent electricity poles on the same corridor
+      const wirePts = [];
+      for (let i = 1; i < electricPolePositions.length; i++) {
+        const a = electricPolePositions[i - 1];
+        const b = electricPolePositions[i];
+        const d = Math.hypot(b.x - a.x, b.z - a.z);
+        if (d > 85 || d < 8) continue;
+        for (const off of [-0.62, 0.62]) {
+          const ax = a.x + Math.cos(a.angle) * off;
+          const az = a.z - Math.sin(a.angle) * off;
+          const bx = b.x + Math.cos(b.angle) * off;
+          const bz = b.z - Math.sin(b.angle) * off;
+          const mx = (ax + bx) * 0.5;
+          const mz = (az + bz) * 0.5;
+          const sag = Math.min(1.2, d * 0.016);
+          wirePts.push(ax, 7.12, az, mx, 7.12 - sag, mz, mx, 7.12 - sag, mz, bx, 7.12, bz);
+        }
+      }
+      if (wirePts.length > 0) {
+        const wGeo = new THREE.BufferGeometry();
+        wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
+        const wires = new THREE.LineSegments(
+          wGeo,
+          new THREE.LineBasicMaterial({ color: 0x1f242b, transparent: true, opacity: 0.72 })
+        );
+        this.group.add(wires);
+      }
     }
   }
 

@@ -72,11 +72,11 @@ export class WeatherSystem {
     const cloudDim = p === 'rain' ? 1 - 0.48 * k : p === 'cloudy' ? 1 - 0.34 * k : p === 'fog' ? 1 - 0.25 * k : 1.0;
     const wetGripFactor = p === 'rain' ? 1 - 0.34 * k : 1.0;
 
-    // Fog density
-    let targetFog = 0.00075;
+    // Soft warm coastal atmospheric haze (matches sunlit background fade of Image 2!)
+    let targetFog = 0.00175;
     if (p === 'fog') targetFog = 0.0045 + k * 0.009;
-    else if (p === 'rain') targetFog = 0.0018 + k * 0.0032;
-    else if (p === 'cloudy') targetFog = 0.0012 + k * 0.001;
+    else if (p === 'rain') targetFog = 0.0022 + k * 0.0032;
+    else if (p === 'cloudy') targetFog = 0.002 + k * 0.001;
 
     this.scene.fog.density += (targetFog - this.scene.fog.density) * Math.min(1, dt * 2.5);
     if (skyColor) this.scene.fog.color.copy(skyColor);
@@ -111,4 +111,27 @@ export class WeatherSystem {
       this.thunderTimer -= dt;
       if (this.thunderTimer <= 0) {
         this.thunderTimer = 8 + Math.random() * 14;
-  
+        this.lightningFlash = 1.0;
+        thunderTriggered = true;
+      }
+    }
+    this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
+
+    return {
+      preset: p,
+      rainAmount,
+      windStrength,
+      wetness,
+      cloudDim,
+      wetGripFactor,
+      lightningFlash: this.lightningFlash,
+      thunderTriggered,
+    };
+  }
+
+  dispose() {
+    this.scene.remove(this.rainLines);
+    this.rainGeo.dispose();
+    this.rainMat.dispose();
+  }
+}

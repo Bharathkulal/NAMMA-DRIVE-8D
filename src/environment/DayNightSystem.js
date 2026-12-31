@@ -15,19 +15,20 @@ export class DayNightSystem {
     this.speedHoursPerMin = 0.5;
     this.paused = false;
 
-    this.ambient = new THREE.AmbientLight(0xd9efff, 0.5);
-    this.hemi = new THREE.HemisphereLight(0x88ccff, 0x3b6e3c, 0.65);
-    this.sun = new THREE.DirectionalLight(0xfff4d6, 1.8);
+    this.ambient = new THREE.AmbientLight(0xf6ecd8, 0.36);
+    this.hemi = new THREE.HemisphereLight(0x9bc8eb, 0x8f6b44, 0.58);
+    this.sun = new THREE.DirectionalLight(0xffebc2, 2.55);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    const d = 110;
+    const d = 82;
     this.sun.shadow.camera.left = -d;
     this.sun.shadow.camera.right = d;
     this.sun.shadow.camera.top = d;
     this.sun.shadow.camera.bottom = -d;
-    this.sun.shadow.camera.near = 10;
-    this.sun.shadow.camera.far = 360;
-    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.camera.near = 8;
+    this.sun.shadow.camera.far = 290;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
 
     this.scene.add(this.ambient, this.hemi, this.sun);
 
@@ -71,50 +72,70 @@ export class DayNightSystem {
     const isNight = elevation < -0.08;
     const lightsNeeded = Math.max(0, Math.min(1, (-elevation + 0.14) / 0.35));
 
-    // Sky color interpolation across Sunrise / Day / Sunset / Blue Hour / Night
+    // Warm sunlit coastal sky gradient (matches Image 2: soft pale-ivory horizon + gentle blue zenith!)
     let sky;
     let topColor;
-    if (elevation > 0.25) {
-      sky = lerpColor(0x9bcff0, 0xb8dcf5, Math.min(1, (elevation - 0.25) / 0.6));
-      topColor = lerpColor(0x4c8dd4, 0x2c6eb8, Math.min(1, (elevation - 0.25) / 0.6));
+    if (elevation > 0.22) {
+      sky = lerpColor(0xefe2c9, 0xd8e8f2, Math.min(1, (elevation - 0.22) / 0.55));
+      topColor = lerpColor(0x76a9d6, 0x4b87c6, Math.min(1, (elevation - 0.22) / 0.55));
     } else if (elevation > 0.0) {
-      sky = lerpColor(0xf4a064, 0x9bcff0, elevation / 0.25);
-      topColor = lerpColor(0x3a4e82, 0x4c8dd4, elevation / 0.25);
+      sky = lerpColor(0xf0b278, 0xefe2c9, elevation / 0.22);
+      topColor = lerpColor(0x5272a0, 0x76a9d6, elevation / 0.22);
     } else if (elevation > -0.25) {
-      sky = lerpColor(0x16294a, 0xf4a064, (elevation + 0.25) / 0.25);
-      topColor = lerpColor(0x091326, 0x3a4e82, (elevation + 0.25) / 0.25);
+      sky = lerpColor(0x16294a, 0xf0b278, (elevation + 0.25) / 0.25);
+      topColor = lerpColor(0x091326, 0x5272a0, (elevation + 0.25) / 0.25);
     } else {
       sky = new THREE.Color(0x0b1526);
       topColor = new THREE.Color(0x040914);
     }
 
-    // Dim sky slightly when cloudy/rainy
     if (cloudDim < 0.99) {
-      sky.lerp(new THREE.Color(0x5f6e7c), (1 - cloudDim) * 0.65);
-      topColor.lerp(new THREE.Color(0x3d4854), (1 - cloudDim) * 0.7);
+      sky.lerp(new THREE.Color(0x6e7882), (1 - cloudDim) * 0.65);
+      topColor.lerp(new THREE.Color(0x4a545e), (1 - cloudDim) * 0.7);
     }
 
     this.scene.background.copy(sky);
 
-    const sunIntens = Math.max(0, elevation) * 1.9 * cloudDim;
+    // Warm golden directional sunlight with crisp trunk & frond shadow contrast!
+    const sunIntens = Math.max(0, elevation) * 3.1 * cloudDim;
     const moonIntens = Math.max(0, -elevation) * 0.35;
-    this.sun.intensity = isNight ? moonIntens : Math.max(0.2, sunIntens);
+    this.sun.intensity = isNight ? moonIntens : Math.max(0.25, sunIntens);
     this.sun.color.copy(
       isNight
         ? new THREE.Color(0x9bbdff)
-        : elevation < 0.22
-          ? new THREE.Color(0xffab66)
-          : new THREE.Color(0xfff5dc)
+        : elevation < 0.45
+          ? new THREE.Color(0xffe0aa)
+          : new THREE.Color(0xfff3d6)
     );
 
-    this.ambient.intensity = 0.26 + Math.max(0, elevation) * 0.36;
-    this.hemi.intensity = 0.24 + Math.max(0, elevation) * 0.52;
+    this.ambient.intensity = 0.22 + Math.max(0, elevation) * 0.28;
+    this.hemi.intensity = 0.22 + Math.max(0, elevation) * 0.46;
     this.hemi.color.copy(sky);
 
     const px = playerPos ? playerPos.x : 0;
     const pz = playerPos ? playerPos.z : 0;
-    const dirY = Math.max(14, (isNight ? -elevation : elevation) * 150);
-    const dirX = (isNight ? -azimuth : azimuth) * 120;
-    this.sun.position.set(px + dirX, dirY, pz - 70);
+    // Lower sun angle across the road casts dramatic striped coconut-palm shadows right onto the asphalt!
+    const dirY = Math.max(12, (isNight ? -elevation : elevation) * 115);
+    const dirX = (isNight ? -azimuth : azimuth) * 135;
+    this.sun.position.set(px + dirX, dirY, pz + 45);
     this.sun.target.position.set(px, 0, pz);
-    this.sun.target.updateMatrixWorld()
+    this.sun.target.updateMatrixWorld();
+
+    this.sunMesh.position.set(px + azimuth * 650, elevation * 480, pz - 450);
+    this.sunMesh.visible = elevation > -0.05 && cloudDim > 0.65;
+
+    return {
+      skyColor: sky,
+      topColor,
+      sunDir: new THREE.Vector3(azimuth * 120, elevation * 150, -70).normalize(),
+      elevation,
+      isNight,
+      isDay: !isNight,
+      lightsNeeded,
+    };
+  }
+
+  dispose() {
+    this.scene.remove(this.ambient, this.hemi, this.sun, this.sunMesh);
+  }
+}

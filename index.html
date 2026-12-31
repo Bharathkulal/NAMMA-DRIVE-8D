@@ -4,21 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d11" />
-    <title>NAMMA DRIVE 4D — Drive Through Your Own Village</title>
+    <title>NAMMA DRIVE 8D — Real World Driving Simulator</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="app">
-      <div id="game-canvas" aria-label="Namma Drive 4D world canvas"></div>
+      <div id="game-canvas" aria-label="Namma Drive 8D world canvas"></div>
+      <div id="windshield-rain" class="windshield-rain" aria-hidden="true"></div>
+      <div id="lightning-flash" class="lightning-flash" aria-hidden="true"></div>
 
       <!-- LOADING SCREEN -->
       <div id="loading-screen" class="overlay loading-screen">
         <div class="loading-box">
-          <div class="logo-eyebrow">OPENSTREETMAP 4D SIMULATOR</div>
-          <h1>NAMMA DRIVE <span class="accent">4D</span></h1>
-          <p class="loading-sub">PREPARING YOUR VILLAGE</p>
+          <div class="logo-eyebrow">REAL WORLD OPENSTREETMAP SIMULATOR</div>
+          <h1>NAMMA DRIVE <span class="accent">8D</span></h1>
+          <p class="loading-sub">BUILDING YOUR REAL WORLD CORRIDOR</p>
           <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
           <div id="loading-msg" class="loading-msg">Initializing engine...</div>
           <div id="loading-error" class="loading-error hidden"></div>
@@ -34,11 +36,12 @@
           <span class="chip muted">© OpenStreetMap contributors</span>
         </div>
         <div class="menu-center">
-          <h1>NAMMA DRIVE <span class="accent">4D</span></h1>
-          <p class="tagline">DRIVE THROUGH YOUR OWN VILLAGE</p>
+          <h1>NAMMA DRIVE <span class="accent">8D</span></h1>
+          <p class="tagline">REAL WORLD DRIVING SIMULATOR</p>
           <div class="menu-buttons">
-            <button id="btn-start" class="btn-primary" type="button">START DRIVING</button>
-            <button id="btn-explore-map" class="btn-menu" type="button">EXPLORE MAP</button>
+            <button id="btn-start" class="btn-primary" type="button">START (GUDDE ANGADI)</button>
+            <button id="btn-start-kundapura" class="btn-menu" type="button">DRIVE KUNDAPURA TOWN</button>
+            <button id="btn-explore-map" class="btn-menu" type="button">EXPLORE MAP &amp; GPS</button>
             <button id="btn-garage" class="btn-menu" type="button">VEHICLE GARAGE</button>
             <button id="btn-env" class="btn-menu" type="button">ENVIRONMENT</button>
             <button id="btn-settings" class="btn-menu" type="button">SETTINGS</button>
@@ -47,10 +50,12 @@
         <div class="menu-footer">
           <span>WASD / Arrows Drive</span>
           <span>Space Handbrake</span>
-          <span>C Camera</span>
-          <span>H Headlights</span>
-          <span>M Map</span>
+          <span>C Camera (7)</span>
+          <span>H Lights</span>
+          <span>Z/X/B Indicators</span>
+          <span>M Map &amp; GPS</span>
           <span>E Environment</span>
+          <span>F3 Dev Stats</span>
           <span>R Reset</span>
           <span>P Pause</span>
         </div>
@@ -69,11 +74,17 @@
             <span id="hud-cam">Third Person</span>
             <span class="sep">·</span>
             <span id="hud-fps">60 FPS</span>
+            <span class="sep">·</span>
+            <span id="hud-damage" class="accent-green">DMG 0%</span>
           </div>
+          <div id="hud-road" class="road-tag">Mapped Road</div>
+          <div id="hud-dest" class="dest-tag hidden">GPS →</div>
           <div id="hud-coords" class="coords-tag">13.58020°N, 74.80657°E</div>
         </div>
 
         <div class="hud-tr">
+          <button id="btn-ind-left" class="hud-btn" type="button" title="Left Indicator (Z)">◀</button>
+          <button id="btn-ind-right" class="hud-btn" type="button" title="Right Indicator (X)">▶</button>
           <button id="btn-cam" class="hud-btn" type="button" title="Camera (C)">CAM</button>
           <button id="btn-lights" class="hud-btn" type="button" title="Headlights (H)">LIGHTS</button>
           <button id="btn-horn" class="hud-btn" type="button" title="Horn">HORN</button>
@@ -196,10 +207,13 @@
         <div class="map-modal">
           <div class="map-modal-head">
             <div>
-              <h2>EXPLORE VILLAGE MAP</h2>
-              <small>© OpenStreetMap contributors · Gudde Angadi · Bidkal Katte · Kundapura</small>
+              <h2>EXPLORE MAP &amp; GPS NAVIGATION</h2>
+              <small>© OpenStreetMap contributors · Click a village to fast-travel or <b>NAV</b> to plot a real road route</small>
             </div>
-            <button class="btn-secondary" data-close-panel="playing" type="button">CLOSE</button>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-clear-route" class="btn-secondary" type="button">CLEAR ROUTE</button>
+              <button class="btn-secondary" data-close-panel="playing" type="button">CLOSE</button>
+            </div>
           </div>
           <canvas id="full-map-canvas" width="900" height="460"></canvas>
           <div class="field-label">JUMP TO MAPPED VILLAGE</div>

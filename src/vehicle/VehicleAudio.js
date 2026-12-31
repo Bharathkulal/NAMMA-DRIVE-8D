@@ -192,6 +192,31 @@ export class VehicleAudio {
     }
   }
 
+  playThunder() {
+    if (!this.ctx || !this.master || this.muted) return;
+    const now = this.ctx.currentTime;
+    const len = this.ctx.sampleRate * 2.2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.85));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(160, now);
+    filt.frequency.exponentialRampToValueAtTime(55, now + 2.0);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 2.1);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(this.master);
+    src.start(now);
+  }
+
   dispose() {
     if (this.ctx) this.ctx.close().catch(() => {});
   }

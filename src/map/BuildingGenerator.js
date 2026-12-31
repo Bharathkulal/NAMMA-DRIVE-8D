@@ -272,78 +272,114 @@ export class BuildingGenerator {
 
   createVillageHouse(seed) {
     const g = new THREE.Group();
-    const isConcrete = seed % 4 === 0;
-    const w = 6.2 + (seed % 3) * 1.15;
-    const d = 5.4 + (seed % 2) * 1.25;
-    const h = isConcrete ? 6.0 : 3.4;
+    const isConcrete = seed % 5 === 0;
+    const w = 6.8 + (seed % 3) * 1.1;
+    const d = 5.6 + (seed % 2) * 1.2;
+    const h = isConcrete ? 5.6 : 3.2;
 
-    const wallMat = isConcrete ? this.mats.facadeApt : pick(this.mats.walls, seed);
+    // Warm cream lime-plaster wall
+    const wallMat = isConcrete ? this.mats.facadeApt : this.mats.walls[seed % 2 === 0 ? 0 : 3];
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     wall.position.y = h * 0.5;
     wall.castShadow = true;
     wall.receiveShadow = true;
     g.add(wall);
 
+    // Iconic coastal Karnataka red-oxide terracotta lower dado band (exact match to Image 2!)
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.82, d + 0.08), this.mats.templeRed);
+    dado.position.y = 0.41;
+    dado.receiveShadow = true;
+    g.add(dado);
+
     if (isConcrete) {
-      // Flat parapet roof + water tank
       const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.25, d + 0.5), this.mats.flatRoof);
       slab.position.y = h + 0.1;
       g.add(slab);
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.75, 0.2), this.mats.compound);
-      parapet.position.set(0, h + 0.55, d * 0.5 + 0.1);
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.72, 0.2), this.mats.compound);
+      parapet.position.set(0, h + 0.54, d * 0.5 + 0.1);
       g.add(parapet);
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 8), this.mats.metalRoof);
-      tank.position.set(w * 0.22, h + 0.65, -d * 0.2);
-      g.add(tank);
     } else {
-      // Mangalore clay-tile pitched roof with overhang eaves
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.84, 2.35, 4), this.mats.tileRoof);
-      roof.rotation.y = Math.PI * 0.25;
-      roof.scale.set((w + 0.6) / Math.max(w, d), 1, (d + 0.6) / Math.max(w, d));
-      roof.position.y = h + 1.05;
+      // Aged weathered dark Mangalore clay-tile GABLED roof (no giant floating pyramid!)
+      const roofShape = new THREE.Shape();
+      const halfSpan = d * 0.5 + 0.85;
+      const peakH = 2.05;
+      roofShape.moveTo(-halfSpan, -0.35);
+      roofShape.lineTo(0, peakH);
+      roofShape.lineTo(halfSpan, -0.35);
+      roofShape.lineTo(halfSpan - 0.25, -0.5);
+      roofShape.lineTo(0, peakH - 0.25);
+      roofShape.lineTo(-halfSpan + 0.25, -0.5);
+      roofShape.closePath();
+
+      const gableGeo = new THREE.ExtrudeGeometry(roofShape, { depth: w + 1.1, bevelEnabled: false });
+      gableGeo.rotateY(Math.PI * 0.5);
+      gableGeo.translate(-(w + 1.1) * 0.5, h, 0);
+      const roof = new THREE.Mesh(gableGeo, this.mats.tileRoof);
       roof.castShadow = true;
+      roof.receiveShadow = true;
       g.add(roof);
+
+      // Triangular plastered gable end walls filling under the pitched roof!
+      const gWallShape = new THREE.Shape();
+      gWallShape.moveTo(-d * 0.5, 0);
+      gWallShape.lineTo(0, peakH - 0.15);
+      gWallShape.lineTo(d * 0.5, 0);
+      gWallShape.closePath();
+      const gWallGeo = new THREE.ExtrudeGeometry(gWallShape, { depth: w - 0.04, bevelEnabled: false });
+      gWallGeo.rotateY(Math.PI * 0.5);
+      gWallGeo.translate(-(w - 0.04) * 0.5, h, 0);
+      const gWall = new THREE.Mesh(gWallGeo, wallMat);
+      gWall.castShadow = true;
+      g.add(gWall);
+
+      // Dark wooden ridge beam
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(w + 1.25, 0.16, 0.22), this.mats.darkTimber);
+      ridge.position.set(0, h + peakH + 0.02, 0);
+      g.add(ridge);
+
+      // Small ventilation diamond opening on gable ends (classic coastal Karnataka house!)
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.42, 0.42), this.mats.darkTimber);
+      vent.position.set(0, h + 0.78, 0);
+      vent.rotation.x = Math.PI * 0.25;
+      g.add(vent);
     }
 
-    // Sit-out veranda step + wooden door + night-lit windows
-    const step = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 0.35, 1.2), this.mats.flatRoof);
-    step.position.set(0, 0.175, d * 0.5 + 0.55);
-    g.add(step);
-
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 0.12), this.mats.door);
-    door.position.set(0, 1.15, d * 0.5 + 0.04);
+    // Wooden door & recessed windows with dark timber frames
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.05, 0.12), this.mats.darkTimber);
+    door.position.set(0, 1.05, d * 0.5 + 0.04);
     g.add(door);
 
-    for (const wx of [-w * 0.3, w * 0.3]) {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.02, 0.1), this.mats.door);
-      frame.position.set(wx, 1.75, d * 0.5 + 0.02);
+    for (const wx of [-w * 0.28, w * 0.28]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.0, 0.1), this.mats.darkTimber);
+      frame.position.set(wx, 1.68, d * 0.5 + 0.02);
       g.add(frame);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.84, 0.12), this.mats.nightGlass);
-      win.position.set(wx, 1.75, d * 0.5 + 0.04);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.8, 0.12), this.mats.nightGlass);
+      win.position.set(wx, 1.68, d * 0.5 + 0.04);
       g.add(win);
-      // Window chajja overhang
-      const chajja = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.4), this.mats.flatRoof);
-      chajja.position.set(wx, 2.32, d * 0.5 + 0.2);
-      g.add(chajja);
     }
 
-    // Laterite/plaster compound wall with gate pillars
-    const cw = w + 3.2;
-    const cd = d + 3.0;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(cw, 1.2, 0.24), this.mats.compound);
-    back.position.set(0, 0.6, -cd * 0.5);
-    g.add(back);
-    for (const side of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.2, cd), this.mats.compound);
-      sw.position.set(side * cw * 0.5, 0.6, 0);
-      g.add(sw);
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.65, 0.46), this.mats.coping);
-      pillar.position.set(side * cw * 0.19, 0.82, cd * 0.5);
-      g.add(pillar);
+    // Authentic rustic bamboo / wooden stake fence framing the yard (matching Image 2!)
+    const fw = w + 3.4;
+    const fd = d + 3.2;
+    const postGeo = new THREE.CylinderGeometry(0.055, 0.065, 1.55, 5);
+    for (let px = -fw * 0.48; px <= fw * 0.48; px += 0.9) {
+      if (Math.abs(px) < 1.35) continue; // Open entrance gate
+      const post = new THREE.Mesh(postGeo, this.mats.bambooWood);
+      post.position.set(px, 0.76, fd * 0.5);
+      post.rotation.z = ((Math.sin(px * 3.7) * 0.06));
+      post.castShadow = true;
+      g.add(post);
+    }
+    for (const railY of [0.55, 1.12]) {
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(fw * 0.34, 0.07, 0.07), this.mats.bambooWood);
+        rail.position.set(side * (fw * 0.32), railY, fd * 0.5);
+        g.add(rail);
+      }
     }
 
     g.userData = { isMapped: false, isProcedural: true, source: 'procedural_coastal_karnataka_house' };
-    return { group: g, radius: Math.max(cw, cd) * 0.46 };
+    return { group: g, radius: Math.max(fw, fd) * 0.46 };
   }
 
   buildProceduralVillageHouses(roadGraph, mappedBuildings) {
@@ -375,7 +411,7 @@ export class BuildingGenerator {
       const nx = -(s.bz - s.az) / len;
       const nz = (s.bx - s.ax) / len;
       const side = i % 2 === 0 ? 1 : -1;
-      const dist = s.halfWidth + 10.0 + (i % 3) * 2.2;
+      const dist = s.halfWidth + 11.2 + (i % 3) * 2.0;
       const hx = mx + nx * side * dist;
       const hz = mz + nz * side * dist;
 

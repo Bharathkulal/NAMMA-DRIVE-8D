@@ -5,10 +5,12 @@ import { RoadGenerator } from '../map/RoadGenerator.js';
 import { TerrainGenerator } from '../map/TerrainGenerator.js';
 import { BuildingGenerator } from '../map/BuildingGenerator.js';
 import { ShopGenerator } from '../map/ShopGenerator.js';
+import { ChunkManager } from '../world/ChunkManager.js';
 import { Car } from '../vehicle/Car.js';
 import { CarPhysics } from '../vehicle/CarPhysics.js';
 import { VehicleAudio } from '../vehicle/VehicleAudio.js';
 import { DayNightSystem } from '../environment/DayNightSystem.js';
+import { SkyEnvironment } from '../environment/SkyEnvironment.js';
 import { WeatherSystem } from '../environment/WeatherSystem.js';
 import { VegetationSystem } from '../environment/VegetationSystem.js';
 import { CameraController } from '../camera/CameraController.js';
@@ -50,7 +52,7 @@ export class NammaDrive4DGame {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
@@ -63,6 +65,7 @@ export class NammaDrive4DGame {
     this.dayNight = new DayNightSystem(this.scene, this.settings.timeHour);
     this.dayNight.speedHoursPerMin = this.settings.timeSpeed;
     this.dayNight.paused = this.settings.timePaused;
+    this.skyEnv = new SkyEnvironment(this.scene, this.renderer);
 
     this.weather = new WeatherSystem(this.scene);
     this.weather.setWeather(this.settings.weather, this.settings.weatherIntensity);
@@ -78,6 +81,7 @@ export class NammaDrive4DGame {
 
     this.input = { forward: false, backward: false, left: false, right: false, handbrake: false };
     this.manualHeadlights = null; // null = auto based on time/weather
+    this.indicatorState = 'off'; // off | left | right | hazard
     this.appState = 'loading'; // loading | menu | playing | paused | garage | map
     this.accumulator = 0;
     this.lastTime = performance.now();
@@ -85,6 +89,7 @@ export class NammaDrive4DGame {
     this.fpsTimer = 0;
     this.currentFps = 60;
     this.hazardBlinkTime = 0;
+    this.activeRoute = null;
 
     this.mapData = null;
     this.roadGraph = null;
@@ -92,6 +97,7 @@ export class NammaDrive4DGame {
     this.terrainGen = null;
     this.buildingGen = null;
     this.shopGen = null;
+    this.chunkMgr = null;
     this.vegetation = null;
     this.traffic = null;
 
@@ -110,9 +116,21 @@ export class NammaDrive4DGame {
       this.terrainGen = new TerrainGenerator(this.mapData.terrain, this.scene);
       this.roadGen = new RoadGenerator(this.mapData.roads, this.roadGraph, this.scene, this.mapData.places);
 
-      this.ui.setLoadingProgress(0.82, 'Generating buildings & village shops...');
-      this.buildingGen = new BuildingGenerator(this.mapData.buildings, this.roadGraph, this.scene, this.mapData.places);
+      this.ui.setLoadingProgress(0.82, 'Generating buildings, landmarks & roadside shops...');
+      this.buildingGen = new BuildingGenerator(
+        this.mapData.buildings,
+        this.roadGraph,
+        this.scene,
+        this.mapData.places,
+        this.mapData.landmarks
+      );
       this.shopGen = new ShopGenerator(this.mapData.shops, this.mapData.amenities, this.roadGraph, this.scene, this.mapData.places);
+
+      const chunkRadius =
+        this.settings.graphicsQuality === 'low' ? 2 : this.settings.graphicsQuality === 'high' ? 4 : this.settings.graphicsQuality === 'ultra' ? 5 : 3;
+      this.chunkMgr = new ChunkManager(250, chunkRadius);
+      this.chunkMgr.registerMany(this.buildingGen.chunkItems);
+      this.chunkMgr.registerMany(this.shopGen.chunkItems);
 
       this.ui.setLoadingProgress(0.9, 'Preparing vegetation & traffic...');
       const vegMult =
@@ -130,6 +148,7 @@ export class NammaDrive4DGame {
       const spawn = this.roadGraph.findSafeSpawnPoint(0, 0);
       this.spawnInfo = spawn;
       this.physics.reset(spawn);
+      if (this.chunkMgr) this.chunkMgr.update(spawn.x, spawn.z);
       this.cameraCtrl.snapTo(this.physics);
       this.debugOverlay.build(this.mapData, this.roadGraph, spawn);
       this.ui.onMapReady(this.mapData, this.settings);
@@ -162,8 +181,11 @@ export class NammaDrive4DGame {
     this.renderer.shadowMap.enabled = !isLow;
     if (this.dayNight) {
       this.dayNight.sun.castShadow = !isLow;
-      const sz = q === 'ultra' ? 4096 : q === 'high' ? 2048 : 1024;
+      const sz = q === 'ultra' ? 4096 : 2048;
       this.dayNight.sun.shadow.mapSize.set(sz, sz);
+    }
+    if (this.chunkMgr) {
+      this.chunkMgr.setViewRadius(isLow ? 2 : q === 'high' ? 4 : q === 'ultra' ? 5 : 3);
     }
     saveSettings(this.settings);
   }
@@ -237,8 +259,41 @@ export class NammaDrive4DGame {
     if (!this.roadGraph || !place) return;
     const road = this.roadGraph.findNearestDriveableRoad(place.x, place.z);
     this.physics.reset(road);
+    if (this.chunkMgr) this.chunkMgr.update(road.x, road.z);
     this.cameraCtrl.snapTo(this.physics);
     this.setState('playing');
+  }
+
+  startAtKundapuraCorridor() {
+    if (!this.mapData) return;
+    const k = (this.mapData.places || []).find((p) => /kundapura/i.test(p.name));
+    if (k) this.fastTravelToPlace(k);
+    else this.setState('playing');
+  }
+
+  setNavigationDestination(place) {
+    if (!this.roadGraph || !place) {
+      this.clearNavigation();
+      return null;
+    }
+    const route = this.roadGraph.findRoute(this.physics.x, this.physics.z, place.x, place.z);
+    if (route.reachable) {
+      this.activeRoute = { ...route, destination: place };
+      this.ui.setRoute(this.activeRoute);
+      this.audio.playClick();
+      return this.activeRoute;
+    }
+    return null;
+  }
+
+  clearNavigation() {
+    this.activeRoute = null;
+    this.ui.setRoute(null);
+  }
+
+  toggleIndicator(mode) {
+    this.indicatorState = this.indicatorState === mode ? 'off' : mode;
+    this.audio.playClick();
   }
 
   toggleDebugOverlay() {
@@ -287,11 +342,30 @@ export class NammaDrive4DGame {
     // 4D Time & Weather run smoothly in real time
     const wState = this.weather.update(dt, this.car.group.position, this.scene.background);
     const tState = this.dayNight.update(dt, this.car.group.position, wState.cloudDim);
+    if (this.skyEnv) {
+      this.skyEnv.update(this.car.group.position, {
+        topColor: tState.topColor,
+        horizonColor: tState.skyColor,
+        sunDir: tState.sunDir,
+        elevation: tState.elevation,
+        cloudDim: wState.cloudDim,
+      });
+    }
+    if (wState.thunderTriggered) this.audio.playThunder();
+    if (wState.lightningFlash > 0.05) {
+      this.dayNight.ambient.intensity += wState.lightningFlash * 1.4;
+    }
     this.scene.fog.color.copy(tState.skyColor);
 
     if (this.roadGen) {
       this.roadGen.setWetness(wState.wetness);
       this.roadGen.setStreetlightsOn(tState.lightsNeeded);
+    }
+    if (this.buildingGen) {
+      this.buildingGen.updateLighting(dt, tState.lightsNeeded);
+    }
+    if (this.chunkMgr) {
+      this.chunkMgr.update(this.physics.x, this.physics.z);
     }
     if (this.vegetation) {
       this.vegetation.setWindStrength(wState.windStrength);
@@ -299,15 +373,15 @@ export class NammaDrive4DGame {
     }
 
     // Fixed-timestep physics when driving
+    const staticCols = [
+      ...(this.buildingGen ? this.buildingGen.colliders : []),
+      ...(this.shopGen ? this.shopGen.colliders : []),
+      ...(this.vegetation ? this.vegetation.colliders : []),
+      ...(this.traffic ? this.traffic.colliders : []),
+    ];
+
     if (this.appState === 'playing' && this.roadGraph) {
       if (this.traffic) this.traffic.update(dt, this.car.group.position);
-
-      const staticCols = [
-        ...(this.buildingGen ? this.buildingGen.colliders : []),
-        ...(this.shopGen ? this.shopGen.colliders : []),
-        ...(this.vegetation ? this.vegetation.colliders : []),
-        ...(this.traffic ? this.traffic.colliders : []),
-      ];
 
       this.accumulator += dt;
       while (this.accumulator >= FIXED_DT) {
@@ -319,6 +393,9 @@ export class NammaDrive4DGame {
 
     const headlightsOn =
       this.manualHeadlights !== null ? this.manualHeadlights : tState.lightsNeeded > 0.25 || wState.preset === 'fog' || wState.preset === 'rain';
+    const blinkOn = Math.floor(this.hazardBlinkTime * 2.2) % 2 === 0;
+    const leftBlink = blinkOn && (this.indicatorState === 'left' || this.indicatorState === 'hazard');
+    const rightBlink = blinkOn && (this.indicatorState === 'right' || this.indicatorState === 'hazard');
 
     this.car.updateVisuals({
       x: this.physics.x,
@@ -332,11 +409,12 @@ export class NammaDrive4DGame {
       braking: this.input.backward || this.input.handbrake,
       reversing: this.physics.speed < -0.25,
       headlightsOn,
-      hazardBlink: false,
+      leftBlink,
+      rightBlink,
     });
 
     this.audio.update(dt, {
-      speedRatio: Math.min(1, Math.abs(this.physics.speed) / 28),
+      speedRatio: Math.min(1, Math.abs(this.physics.speed) / 30),
       active: this.appState === 'playing',
       skidding: this.physics.skidding,
       rainIntensity: wState.rainAmount,
@@ -344,25 +422,55 @@ export class NammaDrive4DGame {
       isDay: tState.isDay,
     });
 
-    this.cameraCtrl.update(dt, this.physics, this.appState);
+    this.cameraCtrl.update(dt, this.physics, this.appState, staticCols);
     this.renderer.render(this.scene, this.camera);
+
+    // Distance remaining to active GPS destination
+    let destName = null;
+    let destDistM = null;
+    if (this.activeRoute?.destination) {
+      destName = this.activeRoute.destination.name;
+      destDistM = Math.hypot(
+        this.activeRoute.destination.x - this.physics.x,
+        this.activeRoute.destination.z - this.physics.z
+      );
+      if (destDistM < 35) this.clearNavigation();
+    }
 
     const geo = this.mapData ? this.mapData.converter.toGeo(this.physics.x, this.physics.z) : { lat: 0, lon: 0 };
     if (this.debugOverlay && this.debugOverlay.enabled && this.roadGraph) {
       const q = this.roadGraph.querySurface(this.physics.x, this.physics.z);
+      const cs = this.chunkMgr ? this.chunkMgr.getStats() : {};
+      const rInfo = this.renderer.info;
       this.debugOverlay.update({
+        fps: this.currentFps,
+        calls: rInfo.render.calls,
+        tris: rInfo.render.triangles,
+        vegInstances: this.vegetation ? this.vegetation.getTotalInstances() : 0,
+        palms: this.vegetation ? this.vegetation.palmCount : 0,
+        bushes: this.vegetation ? this.vegetation.bushCount : 0,
+        quality: this.settings.graphicsQuality,
+        shadowsOn: this.renderer.shadowMap.enabled,
+        geos: rInfo.memory.geometries,
+        tex: rInfo.memory.textures,
+        activeChunks: cs.activeChunks,
+        totalChunks: cs.totalChunks,
+        visObjs: cs.visibleObjects,
+        totalObjs: cs.totalObjects,
         lat: geo.lat,
         lon: geo.lon,
         x: this.physics.x,
         z: this.physics.z,
         heading: this.physics.heading,
         surface: q.surface,
-        roadType: q.seg?.type,
+        roadName: q.seg?.name,
+        roadType: q.seg?.categoryLabel || q.seg?.type,
         nearestDist: q.dist,
         camX: this.camera.position.x,
         camY: this.camera.position.y,
         camZ: this.camera.position.z,
         roads: this.roadGen?.renderedRoadCount || 0,
+        bridges: this.roadGen?.bridgeCount || 0,
         junctions: this.roadGraph.junctions.length,
         mappedBldgs: this.buildingGen?.mappedCount || 0,
         procBldgs: this.buildingGen?.proceduralCount || 0,
@@ -370,10 +478,14 @@ export class NammaDrive4DGame {
         demoShops: this.shopGen?.demoShopCount || 0,
       });
     }
+    const isCockpitRain =
+      wState.rainAmount > 0.15 && (this.cameraCtrl.mode === 'cockpit' || this.cameraCtrl.mode === 'bonnet');
     this.ui.updateHUD({
       speedKmh: this.physics.getSpeedKmh(),
       gear: this.physics.gear,
+      damage: Math.round(this.physics.damage),
       surface: this.physics.surface,
+      roadName: this.physics.roadName || this.physics.roadCategory || 'Off Road',
       timeStr: this.dayNight.getFormattedTime(),
       period: this.dayNight.getPeriodName(),
       weather: wState.preset,
@@ -384,6 +496,12 @@ export class NammaDrive4DGame {
       playerX: this.physics.x,
       playerZ: this.physics.z,
       heading: this.physics.heading,
+      headlightsOn,
+      indicatorState: this.indicatorState,
+      destName,
+      destDistM,
+      windshieldRain: isCockpitRain ? wState.rainAmount : 0,
+      lightningFlash: wState.lightningFlash,
       fullMapOpen: this.appState === 'map',
     });
   }
@@ -394,6 +512,7 @@ export class NammaDrive4DGame {
     this.cameraCtrl.dispose();
     this.audio.dispose();
     this.dayNight.dispose();
+    if (this.skyEnv) this.skyEnv.dispose();
     this.weather.dispose();
     if (this.roadGen) this.roadGen.dispose();
     if (this.terrainGen) this.terrainGen.dispose();
