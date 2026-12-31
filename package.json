@@ -1,0 +1,22 @@
+{
+  "name": "namma-drive-4d",
+  "private": true,
+  "version": "1.0.0",
+  "description": "NAMMA DRIVE 4D — Drive Through Your Own Village. Real OpenStreetMap 4D open-world driving simulator in Three.js.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "map:inspect": "node scripts/inspect-map.mjs",
+    "map:preprocess": "node scripts/preprocess-map.mjs"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7",
+    "vitest": "^3.0.0"
+  }
+}

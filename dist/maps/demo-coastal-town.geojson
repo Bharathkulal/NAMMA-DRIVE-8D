@@ -1,0 +1,278 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "id": "demo-coastal",
+    "name": "Karavali Peté (Fictional Demo)",
+    "center": { "lat": 13.6272, "lon": 74.6912 },
+    "radiusMeters": 300,
+    "source": "Fictional Demonstration Layout",
+    "isFictional": true,
+    "attribution": "Fictional demonstration map inspired by coastal Karnataka towns — not real businesses",
+    "licenseUrl": ""
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1001, "highway": "primary", "name": "Coastal Main Road (Demo)", "nodeIds": [1, 2, 3, 4, 5, 6] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.6889, 13.6272],
+          [74.6898, 13.62722],
+          [74.6907, 13.6272],
+          [74.6916, 13.62718],
+          [74.6925, 13.6272],
+          [74.6934, 13.62724]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1002, "highway": "secondary", "name": "Temple Road (Demo)", "nodeIds": [10, 11, 3, 12, 13, 14] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.6907, 13.6254],
+          [74.6907, 13.6263],
+          [74.6907, 13.6272],
+          [74.6907, 13.6281],
+          [74.69072, 13.6288],
+          [74.69082, 13.6292]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1003, "highway": "tertiary", "name": "Paddy Field Curve (Demo)", "nodeIds": [13, 20, 21, 22, 5] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.69072, 13.6288],
+          [74.69145, 13.62888],
+          [74.69205, 13.6285],
+          [74.69242, 13.6279],
+          [74.6925, 13.6272]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1004, "highway": "residential", "name": "Market Lane (Demo)", "nodeIds": [2, 30, 31, 11] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.6898, 13.62722],
+          [74.68978, 13.62645],
+          [74.69022, 13.62628],
+          [74.6907, 13.6263]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1005, "highway": "residential", "name": "Coconut Grove Road (Demo)", "nodeIds": [11, 40, 41, 5] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.6907, 13.6263],
+          [74.69155, 13.6262],
+          [74.69222, 13.62648],
+          [74.6925, 13.6272]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "osmId": 1006, "highway": "unclassified", "name": "West Orchard Path (Demo)", "nodeIds": [2, 50, 51, 12] },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [74.6898, 13.62722],
+          [74.68975, 13.62795],
+          [74.69015, 13.62815],
+          [74.6907, 13.6281]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "landuse": "farmland", "name": "Paddy Field (Demo)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.6910, 13.62755],
+          [74.6921, 13.62755],
+          [74.6921, 13.62825],
+          [74.6910, 13.62825],
+          [74.6910, 13.62755]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "landuse": "orchard", "name": "Coconut & Areca Grove (Demo)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.6891, 13.6256],
+          [74.6904, 13.6256],
+          [74.6904, 13.6261],
+          [74.6891, 13.6261],
+          [74.6891, 13.6256]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "commercial", "name": "Corner Bakery (Demo)", "shop": "bakery", "fictional": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69084, 13.62735],
+          [74.69104, 13.62735],
+          [74.69104, 13.62749],
+          [74.69084, 13.62749],
+          [74.69084, 13.62735]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "retail", "name": "Village Grocery (Demo)", "shop": "supermarket", "fictional": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69034, 13.62735],
+          [74.69054, 13.62735],
+          [74.69054, 13.62749],
+          [74.69034, 13.62749],
+          [74.69034, 13.62735]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "commercial", "name": "Coastal Darshini (Demo)", "amenity": "restaurant", "fictional": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69084, 13.62692],
+          [74.69106, 13.62692],
+          [74.69106, 13.62706],
+          [74.69084, 13.62706],
+          [74.69084, 13.62692]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "retail", "name": "Roadside Tea Stall (Demo)", "amenity": "cafe", "fictional": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69038, 13.62696],
+          [74.69052, 13.62696],
+          [74.69052, 13.62706],
+          [74.69038, 13.62706],
+          [74.69038, 13.62696]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "house", "building:levels": "1" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69128, 13.62675],
+          [74.69144, 13.62675],
+          [74.69144, 13.62689],
+          [74.69128, 13.62689],
+          [74.69128, 13.62675]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "house", "building:levels": "2" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.69172, 13.62672],
+          [74.69190, 13.62672],
+          [74.69190, 13.62688],
+          [74.69172, 13.62688],
+          [74.69172, 13.62672]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "house", "building:levels": "1" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.68995, 13.62668],
+          [74.69012, 13.62668],
+          [74.69012, 13.62682],
+          [74.68995, 13.62682],
+          [74.68995, 13.62668]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "building": "house", "building:levels": "1" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [74.68996, 13.62762],
+          [74.69014, 13.62762],
+          [74.69014, 13.62778],
+          [74.68996, 13.62778],
+          [74.68996, 13.62762]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "highway": "bus_stop", "name": "Town Bus Stop (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69135, 13.62728] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "amenity": "taxi", "name": "Auto-Rickshaw Stand (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69012, 13.62712] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "amenity": "restaurant", "name": "Coastal Darshini (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69095, 13.62699] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "amenity": "cafe", "name": "Roadside Tea Stall (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69045, 13.62701] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "shop": "bakery", "name": "Corner Bakery (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69094, 13.62742] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "shop": "supermarket", "name": "Village Grocery (Demo)", "fictional": true },
+      "geometry": { "type": "Point", "coordinates": [74.69044, 13.62742] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "traffic_calming": "bump", "name": "Speed Breaker" },
+      "geometry": { "type": "Point", "coordinates": [74.69158, 13.62718] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "traffic_calming": "bump", "name": "Speed Breaker" },
+      "geometry": { "type": "Point", "coordinates": [74.6907, 13.62845] }
+    }
+  ]
+}

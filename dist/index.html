@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d11" />
+    <title>NAMMA DRIVE 4D — Drive Through Your Own Village</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-DA8TTcwo.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CZlBgNu3.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-canvas" aria-label="Namma Drive 4D world canvas"></div>
+
+      <!-- LOADING SCREEN -->
+      <div id="loading-screen" class="overlay loading-screen">
+        <div class="loading-box">
+          <div class="logo-eyebrow">OPENSTREETMAP 4D SIMULATOR</div>
+          <h1>NAMMA DRIVE <span class="accent">4D</span></h1>
+          <p class="loading-sub">PREPARING YOUR VILLAGE</p>
+          <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
+          <div id="loading-msg" class="loading-msg">Initializing engine...</div>
+          <div id="loading-error" class="loading-error hidden"></div>
+          <button id="btn-retry" class="btn-secondary hidden" type="button">RETRY</button>
+          <div class="osm-attr">© OpenStreetMap contributors · ODbL 1.0</div>
+        </div>
+      </div>
+
+      <!-- MAIN MENU -->
+      <section id="main-menu" class="overlay main-menu hidden">
+        <div class="menu-top">
+          <span class="chip">GUDDE ANGADI · MOLAHALLI · BIDKAL KATTE</span>
+          <span class="chip muted">© OpenStreetMap contributors</span>
+        </div>
+        <div class="menu-center">
+          <h1>NAMMA DRIVE <span class="accent">4D</span></h1>
+          <p class="tagline">DRIVE THROUGH YOUR OWN VILLAGE</p>
+          <div class="menu-buttons">
+            <button id="btn-start" class="btn-primary" type="button">START DRIVING</button>
+            <button id="btn-explore-map" class="btn-menu" type="button">EXPLORE MAP</button>
+            <button id="btn-garage" class="btn-menu" type="button">VEHICLE GARAGE</button>
+            <button id="btn-env" class="btn-menu" type="button">ENVIRONMENT</button>
+            <button id="btn-settings" class="btn-menu" type="button">SETTINGS</button>
+          </div>
+        </div>
+        <div class="menu-footer">
+          <span>WASD / Arrows Drive</span>
+          <span>Space Handbrake</span>
+          <span>C Camera</span>
+          <span>H Headlights</span>
+          <span>M Map</span>
+          <span>E Environment</span>
+          <span>R Reset</span>
+          <span>P Pause</span>
+        </div>
+      </section>
+
+      <!-- DRIVING HUD -->
+      <section id="hud" class="hud hidden">
+        <div class="hud-tl">
+          <div class="dash-pill">
+            <strong id="hud-time">09:30</strong>
+            <span id="hud-period">Morning</span>
+            <span class="sep">·</span>
+            <span id="hud-weather" class="accent-green">CLEAR</span>
+          </div>
+          <div class="dash-pill subtle">
+            <span id="hud-cam">Third Person</span>
+            <span class="sep">·</span>
+            <span id="hud-fps">60 FPS</span>
+          </div>
+          <div id="hud-coords" class="coords-tag">13.58020°N, 74.80657°E</div>
+        </div>
+
+        <div class="hud-tr">
+          <button id="btn-cam" class="hud-btn" type="button" title="Camera (C)">CAM</button>
+          <button id="btn-lights" class="hud-btn" type="button" title="Headlights (H)">LIGHTS</button>
+          <button id="btn-horn" class="hud-btn" type="button" title="Horn">HORN</button>
+          <button id="btn-hud-env" class="hud-btn" type="button" title="Environment (E)">4D</button>
+          <button id="btn-hud-map" class="hud-btn" type="button" title="Full Map (M)">MAP</button>
+          <button id="btn-reset" class="hud-btn" type="button" title="Reset (R)">RESET</button>
+          <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+        </div>
+
+        <div class="hud-bl">
+          <div id="minimap-box" class="minimap-box">
+            <canvas id="minimap-canvas" width="164" height="164"></canvas>
+            <div class="minimap-controls">
+              <button id="btn-zoom-in" type="button" title="Zoom in">+</button>
+              <button id="btn-zoom-out" type="button" title="Zoom out">−</button>
+              <button id="btn-north-toggle" type="button" title="North / Heading">N</button>
+            </div>
+          </div>
+          <div class="osm-mini">© OpenStreetMap contributors</div>
+        </div>
+
+        <div class="hud-br">
+          <div class="speedo">
+            <div class="speedo-gear" id="hud-gear">N</div>
+            <div class="speedo-main">
+              <span id="hud-speed">0</span>
+              <small>KM/H</small>
+            </div>
+            <div id="hud-surface" class="speedo-surface">ASPHALT</div>
+          </div>
+        </div>
+
+        <!-- MOBILE TOUCH CONTROLS -->
+        <div class="mobile-controls">
+          <div class="mc-group">
+            <button id="m-left" class="mc-btn" type="button">◀</button>
+            <button id="m-right" class="mc-btn" type="button">▶</button>
+          </div>
+          <div class="mc-group">
+            <button id="m-hb" class="mc-btn mc-hb" type="button">HB</button>
+            <button id="m-brake" class="mc-btn mc-brk" type="button">BRK</button>
+            <button id="m-gas" class="mc-btn mc-gas" type="button">GAS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VEHICLE GARAGE -->
+      <section id="garage-panel" class="side-panel hidden">
+        <div class="panel-card">
+          <h2>VEHICLE GARAGE</h2>
+          <p class="panel-sub">Select metallic paint & drag screen to orbit the car.</p>
+          <div id="color-swatches" class="swatch-grid"></div>
+          <button class="btn-primary full" data-close-panel="playing" type="button">DRIVE CAR</button>
+          <button class="btn-menu full" data-close-panel="menu" type="button">BACK TO MENU</button>
+        </div>
+      </section>
+
+      <!-- 4D ENVIRONMENT PANEL -->
+      <section id="env-panel" class="side-panel hidden">
+        <div class="panel-card">
+          <h2>4D ENVIRONMENT</h2>
+          <div class="field-label">TIME PRESETS</div>
+          <div class="preset-row">
+            <button class="btn-chip" data-time-preset="6" type="button">06:00</button>
+            <button class="btn-chip" data-time-preset="12" type="button">12:00</button>
+            <button class="btn-chip" data-time-preset="18" type="button">18:00</button>
+            <button class="btn-chip" data-time-preset="21" type="button">21:00</button>
+          </div>
+          <label class="field">Time of Day <input id="time-slider" type="range" min="0" max="23.99" step="0.1" /></label>
+          <label class="field">Cycle Speed <input id="time-speed-slider" type="range" min="0" max="6" step="0.25" /></label>
+          <label class="toggle"><input id="time-paused" type="checkbox" /> Pause Time Cycle</label>
+
+          <div class="field-label">WEATHER</div>
+          <select id="weather-select" class="select">
+            <option value="clear">Clear</option>
+            <option value="cloudy">Cloudy</option>
+            <option value="rain">Rain (Wet Roads & Puddles)</option>
+            <option value="fog">Fog</option>
+            <option value="wind">Wind</option>
+          </select>
+          <label class="field">Intensity <input id="weather-intensity" type="range" min="0.1" max="1" step="0.05" /></label>
+          <label class="toggle"><input id="auto-weather" type="checkbox" /> Auto Weather Mode</label>
+
+          <button class="btn-primary full" data-close-panel="playing" type="button">APPLY & DRIVE</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANEL -->
+      <section id="settings-panel" class="side-panel hidden">
+        <div class="panel-card">
+          <h2>SETTINGS</h2>
+          <label class="field">Graphics Quality
+            <select id="graphics-quality" class="select">
+              <option value="low">LOW</option>
+              <option value="medium">MEDIUM</option>
+              <option value="high">HIGH</option>
+              <option value="ultra">ULTRA</option>
+            </select>
+          </label>
+          <label class="field">Sound Volume <input id="sound-volume" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="toggle"><input id="sound-muted" type="checkbox" /> Mute Audio</label>
+          <label class="field">Mouse Sensitivity <input id="mouse-sens" type="range" min="0.3" max="2.5" step="0.1" /></label>
+          <label class="field">AI Traffic Density
+            <select id="traffic-density" class="select">
+              <option value="off">OFF</option>
+              <option value="low">LOW</option>
+              <option value="medium">MEDIUM</option>
+              <option value="high">HIGH</option>
+            </select>
+          </label>
+          <label class="toggle"><input id="show-minimap" type="checkbox" /> Show Minimap</label>
+          <label class="toggle"><input id="perf-mode" type="checkbox" /> Performance Mode</label>
+          <button id="btn-reset-settings" class="btn-secondary full" type="button">RESET SETTINGS</button>
+          <button class="btn-primary full" data-close-panel="playing" type="button">DONE</button>
+        </div>
+      </section>
+
+      <!-- FULL-SCREEN VILLAGE MAP -->
+      <section id="map-panel" class="overlay map-panel hidden">
+        <div class="map-modal">
+          <div class="map-modal-head">
+            <div>
+              <h2>EXPLORE VILLAGE MAP</h2>
+              <small>© OpenStreetMap contributors · Gudde Angadi · Bidkal Katte · Kundapura</small>
+            </div>
+            <button class="btn-secondary" data-close-panel="playing" type="button">CLOSE</button>
+          </div>
+          <canvas id="full-map-canvas" width="900" height="460"></canvas>
+          <div class="field-label">JUMP TO MAPPED VILLAGE</div>
+          <div id="village-chips" class="village-chips"></div>
+        </div>
+      </section>
+
+      <!-- PAUSE PANEL -->
+      <section id="pause-panel" class="overlay pause-panel hidden">
+        <div class="panel-card center">
+          <h2>PAUSED</h2>
+          <button id="btn-resume" class="btn-primary full" type="button">RESUME</button>
+          <button id="btn-pause-menu" class="btn-menu full" type="button">MAIN MENU</button>
+        </div>
+      </section>
+    </div>
+
+  </body>
+</html>

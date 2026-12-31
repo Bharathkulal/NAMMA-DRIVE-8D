@@ -1,0 +1,31 @@
+{
+  "attribution": "Manually authored local landmarks overlay for NAMMA DRIVE 8D. Add your own verified GLB models and coordinates here without modifying engine code.",
+  "landmarks": [
+    {
+      "id": "lm_gudde_angadi_marker",
+      "name": "Gudde Angadi Junction",
+      "lat": 13.5819305,
+      "lon": 74.7962327,
+      "modelPath": null,
+      "rotation": 0,
+      "scale": 1,
+      "heightOffset": 0,
+      "collisionEnabled": false,
+      "source": "OpenStreetMap place=village node/2264193012",
+      "verificationStatus": "verified_osm_coordinate"
+    },
+    {
+      "id": "lm_bidkal_katte_marker",
+      "name": "Bidkal Katte Center",
+      "lat": 13.5784603,
+      "lon": 74.8169117,
+      "modelPath": null,
+      "rotation": 0,
+      "scale": 1,
+      "heightOffset": 0,
+      "collisionEnabled": false,
+      "source": "OpenStreetMap place=village node/2245785477",
+      "verificationStatus": "verified_osm_coordinate"
+    }
+  ]
+}

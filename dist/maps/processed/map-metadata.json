@@ -1,0 +1,247 @@
+{
+  "title": "NAMMA DRIVE 4D — Gudde Angadi · Molahalli · Bidkal Katte",
+  "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "generatedAt": "2026-12-30T09:24:32.555Z",
+  "sourceFiles": [
+    {
+      "name": "export.geojson",
+      "format": "GeoJSON FeatureCollection",
+      "sizeBytes": 829791,
+      "rawFeatureCount": 738
+    },
+    {
+      "name": "map_(2).osm",
+      "format": "OSM XML (.osm)",
+      "sizeBytes": 4486107,
+      "rawFeatureCount": 1827,
+      "declaredBounds": {
+        "minLat": 13.55389,
+        "maxLat": 13.63156,
+        "minLon": 74.67802,
+        "maxLon": 74.83037
+      }
+    }
+  ],
+  "mergeSummary": {
+    "totalUniqueTaggedFeatures": 1890,
+    "duplicatesDeduplicated": 675,
+    "uniqueFromExportGeoJSON": 63,
+    "uniqueFromMapOsm": 1152
+  },
+  "origin": {
+    "lat": 13.580195400000001,
+    "lon": 74.8065722,
+    "description": "Centroid of Gudde Angadi, Bidkal Katte"
+  },
+  "declaredBounds": {
+    "minLat": 13.55389,
+    "maxLat": 13.63156,
+    "minLon": 74.67802,
+    "maxLon": 74.83037
+  },
+  "fullDataBounds": {
+    "minLat": 13.4699001,
+    "maxLat": 13.6381906,
+    "minLon": 74.6690836,
+    "maxLon": 74.8442671
+  },
+  "counts": {
+    "roads": 777,
+    "buildings": 55,
+    "shops": 5,
+    "amenities": 86,
+    "terrain": 73,
+    "places": 20,
+    "busStops": 4
+  },
+  "referenceVillages": {
+    "guddeAngadi": {
+      "id": "node/2264193012",
+      "name": "Gudde Angadi",
+      "nameKn": "ಗುಡ್ಡೆಅಂಗಡಿ",
+      "place": "village",
+      "lat": 13.5819305,
+      "lon": 74.7962327
+    },
+    "molahalli": null,
+    "bidkalKatte": {
+      "id": "node/2245785477",
+      "name": "Bidkal Katte",
+      "nameKn": "ಬಿದ್ಕಲ್ ಕಟ್ಟೆ",
+      "place": "village",
+      "lat": 13.5784603,
+      "lon": 74.8169117
+    }
+  },
+  "places": [
+    {
+      "id": "node/4044338367",
+      "name": "Ankadakatte",
+      "nameKn": "ಅಂಕದಕಟ್ಟೆ",
+      "place": "village",
+      "lat": 13.6028393,
+      "lon": 74.6927469
+    },
+    {
+      "id": "node/4044338368",
+      "name": "Balkuru",
+      "nameKn": "ಬಳ್ಕೂರು",
+      "place": "village",
+      "lat": 13.6286839,
+      "lon": 74.7566664
+    },
+    {
+      "id": "node/2248906780",
+      "name": "Basruru",
+      "nameKn": "ಬಸ್ರೂರು",
+      "place": "village",
+      "lat": 13.6308299,
+      "lon": 74.7366769
+    },
+    {
+      "id": "node/2245785477",
+      "name": "Bidkal Katte",
+      "nameKn": "ಬಿದ್ಕಲ್ ಕಟ್ಟೆ",
+      "place": "village",
+      "lat": 13.5784603,
+      "lon": 74.8169117
+    },
+    {
+      "id": "node/1990717917",
+      "name": "Bijadi",
+      "nameKn": "ಬೀಜಾಡಿ",
+      "place": "village",
+      "lat": 13.5773932,
+      "lon": 74.6927643
+    },
+    {
+      "id": "node/11947758870",
+      "name": "Dabbekatte",
+      "nameKn": "ದಬ್ಬೆಕಟ್ಟೆ",
+      "place": "village",
+      "lat": 13.5897959,
+      "lon": 74.7593553
+    },
+    {
+      "id": "node/2774793116",
+      "name": "Gavali",
+      "nameKn": "ಗಾವಳಿ",
+      "place": "village",
+      "lat": 13.5553129,
+      "lon": 74.808881
+    },
+    {
+      "id": "node/4044338369",
+      "name": "Gopadi",
+      "nameKn": "ಗೋಪಾಡಿ",
+      "place": "village",
+      "lat": 13.5612531,
+      "lon": 74.6857126
+    },
+    {
+      "id": "node/2480874021",
+      "name": "Guddattu",
+      "nameKn": "ಗುಡ್ಡಟ್ಟು",
+      "place": "village",
+      "lat": 13.5575232,
+      "lon": 74.797202
+    },
+    {
+      "id": "node/2264193012",
+      "name": "Gudde Angadi",
+      "nameKn": "ಗುಡ್ಡೆಅಂಗಡಿ",
+      "place": "village",
+      "lat": 13.5819305,
+      "lon": 74.7962327
+    },
+    {
+      "id": "node/5290098096",
+      "name": "Halanadu",
+      "nameKn": "ಹಳನಾಡು",
+      "place": "village",
+      "lat": 13.6269065,
+      "lon": 74.7827714
+    },
+    {
+      "id": "node/11960779632",
+      "name": "Hangluru",
+      "nameKn": "ಹಂಗ್ಳೂರು",
+      "place": "village",
+      "lat": 13.6095037,
+      "lon": 74.6928414
+    },
+    {
+      "id": "node/2248905479",
+      "name": "Hunasemakki",
+      "nameKn": "ಹುಣಸೇಮಕ್ಕಿ",
+      "place": "village",
+      "lat": 13.5900755,
+      "lon": 74.7814444
+    },
+    {
+      "id": "node/11947725786",
+      "name": "Kalavara",
+      "nameKn": "ಕಾಳಾವರ",
+      "place": "village",
+      "lat": 13.5943643,
+      "lon": 74.7298898
+    },
+    {
+      "id": "node/4044338373",
+      "name": "Koni",
+      "nameKn": "ಕೋಣಿ",
+      "place": "village",
+      "lat": 13.6078203,
+      "lon": 74.7176681
+    },
+    {
+      "id": "node/1990717815",
+      "name": "Koteshwara",
+      "nameKn": "ಕೊಟೇಶ್ವರ",
+      "place": "village",
+      "lat": 13.5886831,
+      "lon": 74.6973331
+    },
+    {
+      "id": "node/1990717848",
+      "name": "Kumbhashi",
+      "nameKn": "ಕುಂಭಾಶಿ",
+      "place": "village",
+      "lat": 13.5626824,
+      "lon": 74.6986799
+    },
+    {
+      "id": "node/245623778",
+      "name": "Kundapura",
+      "nameKn": "ಕುಂದಾಪುರ",
+      "place": "town",
+      "lat": 13.6250993,
+      "lon": 74.6915722
+    },
+    {
+      "id": "node/4044338374",
+      "name": "Vaderahobali",
+      "nameKn": "ವಡೇರಹೋಬಳಿ",
+      "place": "suburb",
+      "lat": 13.6169126,
+      "lon": 74.6935149
+    },
+    {
+      "id": "node/4044338375",
+      "name": "Vakvadi",
+      "nameKn": "ವಕ್ವಾಡಿ",
+      "place": "village",
+      "lat": 13.56966,
+      "lon": 74.7133947
+    }
+  ],
+  "processedFiles": [
+    "roads.geojson",
+    "buildings.geojson",
+    "shops.geojson",
+    "amenities.geojson",
+    "terrain.geojson"
+  ],
+  "elevationNote": "No DEM/elevation layer was included in the attached OSM files; terrain uses a flat metric plane."
+}
